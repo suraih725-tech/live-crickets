@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Cricket Player</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        body { background: #000; color: #fff; text-align: center; font-family: sans-serif; margin: 0; }
+        .player-container { width: 100%; max-width: 800px; margin: 20px auto; border: 2px solid #f40; border-radius: 10px; overflow: hidden; }
+        video { width: 100%; aspect-ratio: 16/9; background: #000; }
+        .status { padding: 10px; font-size: 14px; color: #0f0; }
+    </style>
+</head>
+<body>
+
+    <h2 style="margin-top:20px;">Live Cricket Stream</h2>
+    
+    <div class="player-container">
+        <video id="video" controls autoplay playsinline></video>
+        <div id="status" class="status">Connecting to server...</div>
+    </div>
+
+    <script>
+        // Willow Cricket Stream ID
+        const streamId = "willowextra";
+        const targetUrl = `https://playerado.top/embed2.php?id=${streamId}&v=su`;
+        
+        // Multiple Proxies try karne ke liye
+        const proxyUrl = "https://api.allorigins.win/get?url=" + encodeURIComponent(targetUrl);
+
+        async function getStream() {
+            try {
+                const response = await fetch(proxyUrl);
+                const data = await response.json();
+                const html = data.contents;
+
+                // Behtar Regex jo .m3u8 link nikalta hai
+                const regex = /["'](https?:\/\/[^"']+\.m3u8[^"']*)["']/;
+                const match = html.match(regex);
+
+                if (match && match[1]) {
+                    let m3u8 = match[1].replace(/\\/g, ""); // Backslashes hatane ke liye
+                    document.getElementById('status').innerText = "Stream Found! Loading...";
+                    loadPlayer(m3u8);
+                } else {
+                    document.getElementById('status').innerText = "Link not found. Server might be down.";
+                }
+            } catch (error) {
+                document.getElementById('status').innerText = "Connection Error. Try refreshing.";
+            }
+        }
+
+        function loadPlayer(source) {
+            var video = document.getElementById('video');
+            if (Hls.isSupported()) {
+                var hls = new Hls();
+                hls.loadSource(source);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = source;
+                video.addEventListener('loadedmetadata', () => video.play());
+            }
+        }
+
+        getStream();
+    </script>
+</body>
+</html>
