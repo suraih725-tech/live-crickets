@@ -3,68 +3,72 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Live Cricket Player</title>
+    <title>CricHD Live Player</title>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <style>
         body { background: #000; color: #fff; text-align: center; font-family: sans-serif; margin: 0; }
-        .player-container { width: 100%; max-width: 800px; margin: 20px auto; border: 2px solid #f40; border-radius: 10px; overflow: hidden; }
-        video { width: 100%; aspect-ratio: 16/9; background: #000; }
-        .status { padding: 10px; font-size: 14px; color: #0f0; }
+        .player-container { width: 100%; max-width: 850px; margin: 20px auto; border: 2px solid #ff4500; border-radius: 10px; overflow: hidden; background: #111; }
+        video { width: 100%; aspect-ratio: 16/9; display: block; }
+        .status { padding: 15px; font-size: 14px; color: #ffcc00; }
+        .btn-refresh { background: #ff4500; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-top: 10px; }
     </style>
 </head>
 <body>
 
-    <h2 style="margin-top:20px;">Live Cricket Stream</h2>
+    <h2 style="margin-top:20px;">Live Cricket Streaming</h2>
     
     <div class="player-container">
-        <video id="video" controls autoplay playsinline></video>
-        <div id="status" class="status">Connecting to server...</div>
+        <video id="video" controls autoplay playsinline poster="https://cdnjs.crichd.su/crichd.jpg"></video>
+        <div id="status" class="status">Searching for live stream...</div>
     </div>
+    <button class="btn-refresh" onclick="location.reload()">Refresh Stream</button>
 
     <script>
-        // Willow Cricket Stream ID
+        // Willow Cricket ID
         const streamId = "willowextra";
         const targetUrl = `https://playerado.top/embed2.php?id=${streamId}&v=su`;
         
-        // Multiple Proxies try karne ke liye
-        const proxyUrl = "https://api.allorigins.win/get?url=" + encodeURIComponent(targetUrl);
+        // Naya Proxy (CORSProxy.io use kar rahe hain jo zyada fast hai)
+        const proxyUrl = "https://corsproxy.io/?" + encodeURIComponent(targetUrl);
 
-        async function getStream() {
+        async function fetchStream() {
             try {
                 const response = await fetch(proxyUrl);
-                const data = await response.json();
-                const html = data.contents;
+                const html = await response.text();
 
-                // Behtar Regex jo .m3u8 link nikalta hai
-                const regex = /["'](https?:\/\/[^"']+\.m3u8[^"']*)["']/;
-                const match = html.match(regex);
+                // Behtar Regex jo escaped slashes (https:\/\/) ko bhi handle karega
+                const m3u8Regex = /https?[:\/\\]+[^"']+\.m3u8[^"']*/g;
+                let matches = html.match(m3u8Regex);
 
-                if (match && match[1]) {
-                    let m3u8 = match[1].replace(/\\/g, ""); // Backslashes hatane ke liye
-                    document.getElementById('status').innerText = "Stream Found! Loading...";
-                    loadPlayer(m3u8);
+                if (matches && matches.length > 0) {
+                    // Link se backslashes hatana
+                    let rawUrl = matches[0].replace(/\\/g, "");
+                    document.getElementById('status').style.color = "#0f0";
+                    document.getElementById('status').innerText = "Stream Found! Loading Player...";
+                    loadVideo(rawUrl);
                 } else {
-                    document.getElementById('status').innerText = "Link not found. Server might be down.";
+                    document.getElementById('status').innerText = "Link not found. Try refreshing or check back later.";
                 }
             } catch (error) {
-                document.getElementById('status').innerText = "Connection Error. Try refreshing.";
+                document.getElementById('status').innerText = "Proxy Error. Please refresh the page.";
             }
         }
 
-        function loadPlayer(source) {
+        function loadVideo(url) {
             var video = document.getElementById('video');
             if (Hls.isSupported()) {
                 var hls = new Hls();
-                hls.loadSource(source);
+                hls.loadSource(url);
                 hls.attachMedia(video);
-                hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    video.play();
+                });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = source;
-                video.addEventListener('loadedmetadata', () => video.play());
+                video.src = url;
             }
         }
 
-        getStream();
+        fetchStream();
     </script>
 </body>
 </html>
